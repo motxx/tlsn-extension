@@ -6,29 +6,50 @@ The app features a plugin gallery where users can select from available plugins 
 
 ## Prerequisites
 
-- Node.js >= 18
-- **iOS**: Xcode, CocoaPods
-- **Android**: Android Studio, Android SDK, NDK, `cargo-ndk`
-- **Native library (optional)**: Rust toolchain with iOS/Android targets (only needed if rebuilding from source — pre-built artifacts are committed)
+You need to install these manually — the build script handles the rest automatically.
+
+### Required for all platforms
+
+| Tool | Install | Notes |
+|------|---------|-------|
+| **Node.js >= 18** | [nodejs.org](https://nodejs.org) | Needed for JS build pipeline |
+| **Rust** | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` | Needed to compile the native TLS prover |
+
+### iOS only
+
+| Tool | Install | Notes |
+|------|---------|-------|
+| **Xcode** | Mac App Store | Includes iOS simulator |
+| **CocoaPods** | `sudo gem install cocoapods` | Expo may install this automatically |
+
+### Android only
+
+| Tool | Install | Notes |
+|------|---------|-------|
+| **Android Studio** | [developer.android.com](https://developer.android.com/studio) | Includes SDK, emulator, and NDK |
+| **Android NDK** | Android Studio → SDK Manager → SDK Tools → NDK | Required for native C/Rust compilation |
+
+### Auto-installed by `build.sh`
+
+You do **not** need to install these manually — the build script detects and installs them:
+
+- **Rust cross-compilation targets** (`aarch64-linux-android`, `aarch64-apple-ios`, etc.)
+- **`cargo-ndk`** (Android Rust cross-compiler wrapper)
+- **QuickJS C sources** (downloaded and patched for iOS/Android)
+- **tlsn repository** (cloned from GitHub if not present, updated if `sdk-core` crate is missing)
 
 ## Environment Setup
 
-### Android SDK (required for Android builds)
+### Android SDK
 
-Add these to your `~/.zshrc` (or `~/.bashrc`):
+The build script auto-detects `ANDROID_HOME` from common install locations (`~/Library/Android/sdk`, `~/Android/Sdk`). If auto-detection fails, add to your `~/.zshrc` (or `~/.bashrc`):
 
 ```bash
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 ```
 
-Then reload: `source ~/.zshrc`. This provides `adb` and `emulator` on your PATH.
-
-Without `ANDROID_HOME`, Gradle will fail with "SDK location not found". As a fallback, you can create `packages/mobile/android/local.properties`:
-
-```
-sdk.dir=/Users/<your-username>/Library/Android/sdk
-```
+Then reload: `source ~/.zshrc`.
 
 ## Quick Start
 
@@ -59,10 +80,13 @@ npm run mobile:android  # Build deps + launch Android
 ```
 
 The build script automatically:
-1. Builds JS dependencies (`@tlsn/common` → `@tlsn/plugin-sdk` → `@tlsn/plugins`)
-2. Downloads QuickJS C sources (if not already present)
-3. Checks for native TLSN library (builds from Rust if missing)
-4. Runs `expo run:ios` or `expo run:android`
+1. Auto-detects `ANDROID_HOME` (Android only)
+2. Builds JS dependencies (`@tlsn/common` → `@tlsn/plugin-sdk` → `@tlsn/plugins`)
+3. Downloads QuickJS C sources (if not already present)
+4. Installs missing Rust targets and `cargo-ndk` (if native library needs building)
+5. Clones/updates the tlsn repository (if `sdk-core` crate is missing)
+6. Builds the native TLSN library from Rust (if `.xcframework`/`.so` not present)
+7. Runs `expo run:ios` or `expo run:android`
 
 ### Build script options
 
@@ -107,13 +131,7 @@ npm install (root)
 
 ## Rebuilding Native Libraries
 
-The pre-built XCFramework (iOS) and .so (Android) are committed in `modules/tlsn-native/`. You only need to rebuild if you change `packages/tlsn-mobile` Rust code.
-
-**Requires Rust targets:**
-```bash
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim  # iOS
-cargo install cargo-ndk                                     # Android
-```
+The pre-built XCFramework (iOS) and .so (Android) are committed in `modules/tlsn-native/`. You only need to rebuild if you change `packages/tlsn-mobile` Rust code. The build script auto-installs the required Rust targets and `cargo-ndk`.
 
 **Rebuild:**
 ```bash
@@ -230,8 +248,8 @@ On Android, the Expo Kotlin bridge cannot auto-convert nested JS objects, so par
 ### "async functions are unsupported"
 Hermes cannot execute `async/await` in dynamically evaluated code. Plugins must be compiled with `target: 'es2016'`. Rebuild: `npm run build:plugins` from the repo root.
 
-### "SDK location not found" (Android)
-Gradle needs `ANDROID_HOME` set or a `local.properties` file. See [Environment Setup](#environment-setup).
+### "ANDROID_HOME not set and could not auto-detect Android SDK"
+The build script checks common locations (`~/Library/Android/sdk`, `~/Android/Sdk`). If your SDK is elsewhere, set `ANDROID_HOME` manually. See [Environment Setup](#environment-setup).
 
 ### Expo Go errors / native module not found
 The app uses native modules (`tlsn-native`, `quickjs-native`, `@react-native-cookies/cookies`) that are **not** available in Expo Go. Always use `expo run:android` or `expo run:ios` — never `expo start --android`.

@@ -216,6 +216,14 @@ app.get('/health', (_req, res) => {
   res.send('ok');
 });
 
+// Service info (attester address, schema UID)
+app.get('/info', (_req, res) => {
+  res.json({
+    attesterAddress: signer?.address ?? null,
+    schemaUid: EAS_SCHEMA_UID ?? null,
+  });
+});
+
 // Register correlation ID + ETH address (with wallet signature verification)
 app.post('/register', (req, res) => {
   const { correlationId, ethAddress, signature, message } = req.body;

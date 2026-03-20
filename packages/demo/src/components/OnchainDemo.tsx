@@ -26,12 +26,30 @@ function truncateAddress(address: string): string {
 }
 
 export function OnchainDemo({ allChecksPass, addConsoleEntry }: Props) {
+    const [attesterAddress, setAttesterAddress] = useState<string | null>(null);
+    const [schemaUid, setSchemaUid] = useState<string | null>(null);
+    const [serviceAvailable, setServiceAvailable] = useState<boolean | null>(null);
     const [walletAddress, setWalletAddress] = useState<string | null>(null);
     const [walletSignature, setWalletSignature] = useState<string | null>(null);
     const [signMessage, setSignMessage] = useState<string | null>(null);
     const [phase, setPhase] = useState<Phase>('idle');
     const [attestation, setAttestation] = useState<AttestationResult | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    // Fetch attester address from eas-webhook service
+    useEffect(() => {
+        fetch('/api/info')
+            .then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
+            .then((data) => {
+                setAttesterAddress(data.attesterAddress);
+                setSchemaUid(data.schemaUid);
+                setServiceAvailable(!!data.attesterAddress && !!data.schemaUid);
+            })
+            .catch(() => setServiceAvailable(false));
+    }, []);
 
     // Restore wallet state from localStorage on mount
     useEffect(() => {
@@ -139,15 +157,25 @@ export function OnchainDemo({ allChecksPass, addConsoleEntry }: Props) {
     }, [walletAddress, walletSignature, signMessage, addConsoleEntry]);
 
     const isRunning = phase !== 'idle' && phase !== 'complete' && phase !== 'error';
-    const canStart = allChecksPass && walletAddress && walletSignature && !isRunning;
+    const canStart = allChecksPass && walletAddress && walletSignature && !isRunning && serviceAvailable;
 
     return (
         <div className="content-card">
             <h2 className="section-title">Onchain Demo: Prove &amp; Attest on Ethereum</h2>
             <p className="section-subtitle">
-                Prove your favorite Spotify artist and get an EAS attestation on Sepolia —
+                Prove your favorite Spotify artist and get an EAS attestation on Ethereum Testnet (Sepolia) —
                 powered by the verifier's webhook system.
             </p>
+
+            {serviceAvailable === false && (
+                <div className="alert-box" style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)', marginBottom: '1rem' }}>
+                    <span className="alert-icon">&#9888;&#65039;</span>
+                    <span>
+                        Onchain attestation is not available — the EAS webhook service is not configured.
+                        See the <a href="https://github.com/tlsnotary/tlsn-extension/tree/main/packages/eas-webhook" target="_blank" rel="noopener noreferrer">setup instructions</a> to enable it.
+                    </span>
+                </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', alignItems: 'start' }}>
                 {/* Left: How it works */}
@@ -163,7 +191,7 @@ export function OnchainDemo({ allChecksPass, addConsoleEntry }: Props) {
                         'Connect your wallet',
                         'Run the Spotify plugin to generate a TLS proof',
                         'Verifier webhook sends verified data to EAS service',
-                        'EAS attestation is created on Sepolia',
+                        'EAS attestation is created on Ethereum Testnet (Sepolia)',
                         'View your attestation on EASScan',
                     ].map((step, i) => (
                         <div key={i} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'flex-start' }}>
@@ -187,6 +215,52 @@ export function OnchainDemo({ allChecksPass, addConsoleEntry }: Props) {
                             </span>
                         </div>
                     ))}
+                    {attesterAddress && (
+                        <div style={{
+                            marginTop: '0.75rem',
+                            padding: '0.75rem',
+                            borderRadius: 'var(--radius-md)',
+                            background: 'white',
+                            border: '1px solid var(--gray-200)',
+                            fontSize: '0.8rem',
+                            color: 'var(--gray-500)',
+                        }}>
+                            <div style={{ fontWeight: 600, color: 'var(--gray-700)', marginBottom: '0.25rem' }}>
+                                Verifier attester address
+                            </div>
+                            <code style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
+                                {attesterAddress}
+                            </code>
+                        </div>
+                    )}
+                    <div style={{
+                        marginTop: '0.75rem',
+                        fontSize: '0.8rem',
+                        color: 'var(--gray-500)',
+                    }}>
+                        <div style={{ fontWeight: 600, color: 'var(--gray-700)', marginBottom: '0.5rem' }}>
+                            Source code
+                        </div>
+                        {[
+                            { label: 'EAS webhook service', url: 'https://github.com/tlsnotary/tlsn-extension/tree/main/packages/eas-webhook' },
+                            { label: 'Verifier webhook config', url: 'https://github.com/tlsnotary/tlsn-extension/tree/main/packages/demo/verifier-config.yaml' },
+                            ...(schemaUid ? [{ label: 'EAS attestation schema', url: `https://sepolia.easscan.org/schema/view/${schemaUid}` }] : []),
+                        ].map((link) => (
+                            <div key={link.label} style={{ marginBottom: '0.25rem' }}>
+                                <a
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: 'var(--primary)', textDecoration: 'none' }}
+                                >
+                                    {link.label} &#8599;
+                                </a>
+                            </div>
+                        ))}
+                        <div style={{ marginTop: '0.25rem', color: 'var(--gray-400)', fontStyle: 'italic' }}>
+                            Uses the same Spotify plugin as the demo above
+                        </div>
+                    </div>
                 </div>
 
                 {/* Right: Action panel */}

@@ -77,7 +77,7 @@ The server starts on port 3001 by default.
 | `PRIVATE_KEY` | Yes | — | Sepolia wallet private key for signing attestation transactions |
 | `EAS_SCHEMA_UID` | Yes | — | Schema UID from step 2 above |
 | `PORT` | No | `3001` | HTTP server port |
-| `SEPOLIA_RPC` | No | `https://rpc.sepolia.org` | Sepolia RPC endpoint |
+| `SEPOLIA_RPC` | No | `https://ethereum-sepolia-rpc.publicnode.com` | Sepolia RPC endpoint |
 | `VERIFIER_URL` | No | `https://demo.tlsnotary.org` | Verifier URL stored in attestations |
 
 ## API Endpoints
@@ -133,7 +133,7 @@ PRIVATE_KEY=0x... npm run register-schema
 
 # 2. Start all services
 cd packages/demo
-export EAS_RELAYER_PRIVATE_KEY=0x...
+export PRIVATE_KEY=0x...
 export EAS_SCHEMA_UID=0x...  # from step 1
 docker compose up --build
 ```

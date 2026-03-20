@@ -20,6 +20,7 @@ interface AttestationRecord {
   txHash?: string;
   attestationUid?: string;
   error?: string;
+  createdAt: number;
 }
 
 interface WebhookPayload {
@@ -72,6 +73,10 @@ setInterval(() => {
 
   for (const [id, buf] of webhookBuffer) {
     if (now - buf.receivedAt > WEBHOOK_BUFFER_TTL_MS) webhookBuffer.delete(id);
+  }
+
+  for (const [id, rec] of attestations) {
+    if (now - rec.createdAt > TTL_MS) attestations.delete(id);
   }
 }, 60 * 1000);
 
@@ -170,6 +175,7 @@ async function processAttestation(
     artistName,
     serverName,
     transcriptHash,
+    createdAt: Date.now(),
   };
   attestations.set(correlationId, record);
 
@@ -228,8 +234,8 @@ app.get('/info', (_req, res) => {
 app.post('/register', (req, res) => {
   const { correlationId, ethAddress, signature, message } = req.body;
 
-  if (!correlationId || !ethAddress) {
-    res.status(400).json({ error: 'correlationId and ethAddress are required' });
+  if (!correlationId || !ethAddress || !signature || !message) {
+    res.status(400).json({ error: 'correlationId, ethAddress, signature, and message are required' });
     return;
   }
 
@@ -239,18 +245,16 @@ app.post('/register', (req, res) => {
     return;
   }
 
-  // Verify wallet signature if provided
-  if (signature && message) {
-    try {
-      const recovered = ethers.verifyMessage(message, signature);
-      if (recovered.toLowerCase() !== ethAddress.toLowerCase()) {
-        res.status(400).json({ error: 'Signature does not match address' });
-        return;
-      }
-    } catch {
-      res.status(400).json({ error: 'Invalid signature' });
+  // Verify wallet signature
+  try {
+    const recovered = ethers.verifyMessage(message, signature);
+    if (recovered.toLowerCase() !== ethAddress.toLowerCase()) {
+      res.status(400).json({ error: 'Signature does not match address' });
       return;
     }
+  } catch {
+    res.status(400).json({ error: 'Invalid signature' });
+    return;
   }
 
   // Enforce max entries
@@ -274,7 +278,7 @@ app.post('/register', (req, res) => {
       correlationId,
       registrations.get(correlationId)!,
       buffered.payload,
-    );
+    ).catch((err) => console.error(`Attestation error for ${correlationId}:`, err));
   }
 
   res.json({ success: true });
@@ -301,6 +305,11 @@ app.post('/webhook', (req, res) => {
   const registration = registrations.get(correlationId);
   if (!registration) {
     // Buffer the webhook — registration might arrive soon
+    if (webhookBuffer.size >= MAX_ENTRIES) {
+      console.warn('Webhook buffer full, dropping oldest entries');
+      const oldest = webhookBuffer.keys().next().value;
+      if (oldest) webhookBuffer.delete(oldest);
+    }
     console.log(`No registration for ${correlationId}, buffering webhook`);
     webhookBuffer.set(correlationId, {
       payload,
@@ -311,7 +320,8 @@ app.post('/webhook', (req, res) => {
   }
 
   // Process attestation asynchronously
-  processAttestation(correlationId, registration, payload);
+  processAttestation(correlationId, registration, payload)
+    .catch((err) => console.error(`Attestation error for ${correlationId}:`, err));
   res.status(200).json({ received: true });
 });
 

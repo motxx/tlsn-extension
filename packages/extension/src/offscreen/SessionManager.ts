@@ -262,19 +262,24 @@ export class SessionManager {
       this.currentConfig,
     );
 
-    return this.host.executePlugin(code, {
-      eventEmitter: {
-        addListener: (listener: (message: any) => void) => {
-          chromeRuntime.onMessage.addListener(listener);
+    try {
+      return await this.host.executePlugin(code, {
+        eventEmitter: {
+          addListener: (listener: (message: any) => void) => {
+            chromeRuntime.onMessage.addListener(listener);
+          },
+          removeListener: (listener: (message: any) => void) => {
+            chromeRuntime.onMessage.removeListener(listener);
+          },
+          emit: (message: any) => {
+            chromeRuntime.sendMessage(message);
+          },
         },
-        removeListener: (listener: (message: any) => void) => {
-          chromeRuntime.onMessage.removeListener(listener);
-        },
-        emit: (message: any) => {
-          chromeRuntime.sendMessage(message);
-        },
-      },
-    });
+      });
+    } finally {
+      this.currentSessionData = null;
+      this.currentRequestId = null;
+    }
   }
 
   /**

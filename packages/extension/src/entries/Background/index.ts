@@ -254,6 +254,7 @@ browser.runtime.onMessage.addListener((request, sender, sendResponse: any) => {
           type: 'EXEC_CODE_OFFSCREEN',
           code: request.code,
           requestId: request.requestId,
+          sessionData: request.sessionData,
         });
         logger.debug('EXEC_CODE_OFFSCREEN response:', response);
         sendResponse(response);

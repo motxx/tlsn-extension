@@ -75,7 +75,11 @@ const OffscreenApp: React.FC = () => {
         sessionManager
           .awaitInit()
           .then((sessionManager) =>
-            sessionManager.executePlugin(request.code, request.requestId),
+            sessionManager.executePlugin(
+              request.code,
+              request.requestId,
+              request.sessionData,
+            ),
           )
           .then((result) => {
             logger.debug('Plugin execution result:', result);

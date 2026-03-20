@@ -19,6 +19,7 @@ export class SessionManager {
   private initPromise: Promise<void>;
   private currentConfig: PluginConfig | null = null;
   private currentRequestId: string | null = null;
+  private currentSessionData: Record<string, string> | null = null;
 
   constructor() {
     this.host = new Host({
@@ -54,8 +55,9 @@ export class SessionManager {
           this.currentConfig,
         );
 
-        // Build sessionData with defaults + user-provided data
+        // Build sessionData with defaults + execCode-level data + plugin-provided data
         const sessionData: Record<string, string> = {
+          ...this.currentSessionData,
           ...proverOptions.sessionData,
         };
 
@@ -226,15 +228,20 @@ export class SessionManager {
     return this;
   }
 
-  async executePlugin(code: string, requestId?: string): Promise<unknown> {
+  async executePlugin(
+    code: string,
+    requestId?: string,
+    sessionData?: Record<string, string>,
+  ): Promise<unknown> {
     const chromeRuntime = (global as unknown as { chrome?: { runtime?: any } })
       .chrome?.runtime;
     if (!chromeRuntime?.onMessage) {
       throw new Error('Chrome runtime not available');
     }
 
-    // Store requestId and wire up WASM progress callback
+    // Store requestId, sessionData, and wire up WASM progress callback
     this.currentRequestId = requestId || null;
+    this.currentSessionData = sessionData || null;
     this.proveManager.setProgressCallback(
       this.currentRequestId
         ? (data) => {

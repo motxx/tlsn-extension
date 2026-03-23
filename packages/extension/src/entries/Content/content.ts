@@ -43,8 +43,7 @@ class ExtensionAPI {
 
     return new Promise((resolve, reject) => {
       // Use caller-provided requestId or generate one
-      const requestId =
-        options?.requestId || `exec_${Date.now()}_${Math.random()}`;
+      const requestId = options?.requestId || `exec_${Date.now()}_${Math.random()}`;
       let timeout: any = null;
 
       // Set up one-time listener for the response

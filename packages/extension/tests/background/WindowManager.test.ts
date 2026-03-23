@@ -12,10 +12,7 @@ import type {
   InterceptedRequest,
   InterceptedRequestHeader,
 } from '../../src/types/window-manager';
-import {
-  REQUEST_BATCH_INTERVAL_MS,
-  REQUEST_BATCH_MAX_SIZE,
-} from '../../src/constants/limits';
+import { REQUEST_BATCH_INTERVAL_MS, REQUEST_BATCH_MAX_SIZE } from '../../src/constants/limits';
 import browser from 'webextension-polyfill';
 
 describe('WindowManager', () => {
@@ -271,11 +268,9 @@ describe('WindowManager', () => {
     });
 
     it('should log error when adding request to non-existent window', () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {
-          /* no-op mock */
-        });
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {
+        /* no-op mock */
+      });
 
       const request: InterceptedRequest = {
         id: 'req-1',
@@ -415,9 +410,7 @@ describe('WindowManager', () => {
 
     it('should handle overlay show error gracefully', async () => {
       // Mock sendMessage to fail for all retry attempts
-      vi.mocked(browser.tabs.sendMessage).mockRejectedValue(
-        new Error('Tab not found'),
-      );
+      vi.mocked(browser.tabs.sendMessage).mockRejectedValue(new Error('Tab not found'));
 
       // Start showOverlay (which will retry with delays)
       const showPromise = windowManager.showOverlay(123);
@@ -431,9 +424,7 @@ describe('WindowManager', () => {
 
     it('should handle overlay hide error gracefully', async () => {
       await windowManager.showOverlay(123);
-      vi.mocked(browser.tabs.sendMessage).mockRejectedValueOnce(
-        new Error('Tab not found'),
-      );
+      vi.mocked(browser.tabs.sendMessage).mockRejectedValueOnce(new Error('Tab not found'));
 
       await expect(windowManager.hideOverlay(123)).resolves.not.toThrow();
     });
@@ -483,17 +474,13 @@ describe('WindowManager', () => {
 
       vi.mocked(browser.windows.get).mockResolvedValue({ id: 123 } as any);
 
-      await expect(
-        windowManager.cleanupInvalidWindows(),
-      ).resolves.not.toThrow();
+      await expect(windowManager.cleanupInvalidWindows()).resolves.not.toThrow();
 
       expect(windowManager.getWindow(123)).toBeDefined();
     });
 
     it('should handle cleanup with no windows', async () => {
-      await expect(
-        windowManager.cleanupInvalidWindows(),
-      ).resolves.not.toThrow();
+      await expect(windowManager.cleanupInvalidWindows()).resolves.not.toThrow();
     });
   });
 
@@ -808,9 +795,7 @@ describe('WindowManager', () => {
       sendMessage.mockClear();
 
       // Mock window as no longer existing
-      vi.mocked(browser.windows.get).mockRejectedValue(
-        new Error('Window not found'),
-      );
+      vi.mocked(browser.windows.get).mockRejectedValue(new Error('Window not found'));
 
       await windowManager.cleanupInvalidWindows();
 

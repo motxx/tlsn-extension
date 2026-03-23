@@ -70,9 +70,7 @@ const ConfirmPopup: React.FC = () => {
 
       setPluginInfo({
         name: decodeURIComponent(name),
-        description: description
-          ? decodeURIComponent(description)
-          : 'No description provided',
+        description: description ? decodeURIComponent(description) : 'No description provided',
         version: version ? decodeURIComponent(version) : undefined,
         author: author ? decodeURIComponent(author) : undefined,
         requests,
@@ -82,8 +80,7 @@ const ConfirmPopup: React.FC = () => {
       // No plugin info available - show unknown plugin warning
       setPluginInfo({
         name: 'Unknown Plugin',
-        description:
-          'Plugin configuration could not be extracted. Proceed with caution.',
+        description: 'Plugin configuration could not be extracted. Proceed with caution.',
       });
     }
   }, []);
@@ -93,10 +90,7 @@ const ConfirmPopup: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleDeny();
-      } else if (
-        e.key === 'Enter' &&
-        document.activeElement?.id === 'allow-btn'
-      ) {
+      } else if (e.key === 'Enter' && document.activeElement?.id === 'allow-btn') {
         handleAllow();
       }
     };
@@ -178,9 +172,7 @@ const ConfirmPopup: React.FC = () => {
       <div className="confirm-popup__content">
         <div className="confirm-popup__field">
           <label>Plugin Name</label>
-          <p
-            className={`confirm-popup__value ${isUnknown ? 'confirm-popup__value--warning' : ''}`}
-          >
+          <p className={`confirm-popup__value ${isUnknown ? 'confirm-popup__value--warning' : ''}`}>
             {pluginInfo.name}
           </p>
         </div>
@@ -222,13 +214,9 @@ const ConfirmPopup: React.FC = () => {
                 <ul className="confirm-popup__permission-list">
                   {pluginInfo.requests.map((req, index) => (
                     <li key={index} className="confirm-popup__permission-item">
-                      <span className="confirm-popup__method">
-                        {req.method}
-                      </span>
+                      <span className="confirm-popup__method">{req.method}</span>
                       <span className="confirm-popup__host">{req.host}</span>
-                      <span className="confirm-popup__pathname">
-                        {req.pathname}
-                      </span>
+                      <span className="confirm-popup__pathname">{req.pathname}</span>
                     </li>
                   ))}
                 </ul>
@@ -258,8 +246,8 @@ const ConfirmPopup: React.FC = () => {
           <div className="confirm-popup__no-permissions">
             <span className="confirm-popup__warning-icon">!</span>
             <p>
-              This plugin has no permissions defined. It will not be able to
-              make network requests or open browser windows.
+              This plugin has no permissions defined. It will not be able to make network requests
+              or open browser windows.
             </p>
           </div>
         )}
@@ -268,8 +256,8 @@ const ConfirmPopup: React.FC = () => {
           <div className="confirm-popup__warning">
             <span className="confirm-popup__warning-icon">!</span>
             <p>
-              This plugin's configuration could not be verified. Only proceed if
-              you trust the source.
+              This plugin's configuration could not be verified. Only proceed if you trust the
+              source.
             </p>
           </div>
         )}

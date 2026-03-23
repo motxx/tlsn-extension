@@ -39,10 +39,7 @@ export class ConfirmationManager {
    * @param requestId - Unique ID to correlate the confirmation request
    * @returns Promise that resolves to true (allowed) or false (denied)
    */
-  async requestConfirmation(
-    config: PluginConfig | null,
-    requestId: string,
-  ): Promise<boolean> {
+  async requestConfirmation(config: PluginConfig | null, requestId: string): Promise<boolean> {
     // Check if there's already a pending confirmation
     if (this.pendingConfirmations.size > 0) {
       logger.warn(
@@ -94,10 +91,7 @@ export class ConfirmationManager {
           `[ConfirmationManager] Confirmation popup opened: ${window.id} for request: ${requestId}`,
         );
       } catch (error) {
-        logger.error(
-          '[ConfirmationManager] Failed to open confirmation popup:',
-          error,
-        );
+        logger.error('[ConfirmationManager] Failed to open confirmation popup:', error);
         reject(error);
       }
     });
@@ -113,9 +107,7 @@ export class ConfirmationManager {
   handleConfirmationResponse(requestId: string, allowed: boolean): void {
     const pending = this.pendingConfirmations.get(requestId);
     if (!pending) {
-      logger.warn(
-        `[ConfirmationManager] No pending confirmation found for request: ${requestId}`,
-      );
+      logger.warn(`[ConfirmationManager] No pending confirmation found for request: ${requestId}`);
       return;
     }
 
@@ -166,10 +158,7 @@ export class ConfirmationManager {
   /**
    * Build the popup URL with plugin info as query parameters.
    */
-  private buildPopupUrl(
-    config: PluginConfig | null,
-    requestId: string,
-  ): string {
+  private buildPopupUrl(config: PluginConfig | null, requestId: string): string {
     const baseUrl = browser.runtime.getURL('confirmPopup.html');
     const params = new URLSearchParams();
 
@@ -189,10 +178,7 @@ export class ConfirmationManager {
 
       // Pass permission arrays as JSON
       if (config.requests && config.requests.length > 0) {
-        params.set(
-          'requests',
-          encodeURIComponent(JSON.stringify(config.requests)),
-        );
+        params.set('requests', encodeURIComponent(JSON.stringify(config.requests)));
       }
 
       if (config.urls && config.urls.length > 0) {

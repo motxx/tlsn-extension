@@ -115,9 +115,7 @@ describe('ProveManager', () => {
     const original = (ProveManager as any).GET_RESPONSE_TIMEOUT_MS;
     (ProveManager as any).GET_RESPONSE_TIMEOUT_MS = 100;
 
-    await expect(pm.getResponse('prover-timeout', 200)).rejects.toThrow(
-      /timed out/i,
-    );
+    await expect(pm.getResponse('prover-timeout', 200)).rejects.toThrow(/timed out/i);
 
     // Restore
     (ProveManager as any).GET_RESPONSE_TIMEOUT_MS = original;
@@ -142,16 +140,14 @@ describe('ProveManager', () => {
       responseReceived: false,
     });
 
-    await expect(
-      pm.sendRevealConfig('prover-send', { sent: [], recv: [] }),
-    ).rejects.toThrow(
+    await expect(pm.sendRevealConfig('prover-send', { sent: [], recv: [] })).rejects.toThrow(
       /Reveal config send failed.*verifier connection was closed/,
     );
   });
 
   it('sendRevealConfig throws if session not found', async () => {
-    await expect(
-      pm.sendRevealConfig('nonexistent', { sent: [], recv: [] }),
-    ).rejects.toThrow(/Session not found/);
+    await expect(pm.sendRevealConfig('nonexistent', { sent: [], recv: [] })).rejects.toThrow(
+      /Session not found/,
+    );
   });
 });

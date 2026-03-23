@@ -54,10 +54,7 @@ const SCHEMA_STRING =
 
 const registrations = new Map<string, Registration>();
 const attestations = new Map<string, AttestationRecord>();
-const webhookBuffer = new Map<
-  string,
-  { payload: WebhookPayload; receivedAt: number }
->();
+const webhookBuffer = new Map<string, { payload: WebhookPayload; receivedAt: number }>();
 
 const MAX_ENTRIES = 1000;
 const TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -88,9 +85,7 @@ let schemaEncoder: SchemaEncoder;
 
 function initEAS() {
   if (!PRIVATE_KEY) {
-    console.warn(
-      'WARNING: PRIVATE_KEY not set. EAS attestations will fail.',
-    );
+    console.warn('WARNING: PRIVATE_KEY not set. EAS attestations will fail.');
     return;
   }
 
@@ -140,8 +135,12 @@ async function submitAttestation(
 
   const uid = await tx.wait();
 
+  if (!tx.receipt) {
+    throw new Error('Transaction receipt unavailable after wait()');
+  }
+
   return {
-    txHash: tx.receipt?.hash ?? '',
+    txHash: tx.receipt.hash,
     attestationUid: uid,
   };
 }
@@ -154,9 +153,7 @@ async function processAttestation(
   payload: WebhookPayload,
 ) {
   // Extract artist name from results (RECV BODY handler)
-  const bodyResult = payload.results.find(
-    (r) => r.type === 'RECV' && r.part === 'BODY',
-  );
+  const bodyResult = payload.results.find((r) => r.type === 'RECV' && r.part === 'BODY');
   const artistName = bodyResult?.value || 'Unknown';
   const serverName = payload.server_name;
 
@@ -190,9 +187,7 @@ async function processAttestation(
     record.status = 'complete';
     record.txHash = txHash;
     record.attestationUid = attestationUid;
-    console.log(
-      `Attestation complete for ${correlationId}: UID=${attestationUid}`,
-    );
+    console.log(`Attestation complete for ${correlationId}: UID=${attestationUid}`);
   } catch (err) {
     record.status = 'error';
     record.error = err instanceof Error ? err.message : String(err);
@@ -235,7 +230,9 @@ app.post('/register', (req, res) => {
   const { correlationId, ethAddress, signature, message } = req.body;
 
   if (!correlationId || !ethAddress || !signature || !message) {
-    res.status(400).json({ error: 'correlationId, ethAddress, signature, and message are required' });
+    res
+      .status(400)
+      .json({ error: 'correlationId, ethAddress, signature, and message are required' });
     return;
   }
 
@@ -273,10 +270,11 @@ app.post('/register', (req, res) => {
   const buffered = webhookBuffer.get(correlationId);
   if (buffered) {
     webhookBuffer.delete(correlationId);
+    registrations.delete(correlationId);
     console.log(`Matched buffered webhook for ${correlationId}`);
     processAttestation(
       correlationId,
-      registrations.get(correlationId)!,
+      { correlationId, ethAddress, createdAt: Date.now() },
       buffered.payload,
     ).catch((err) => console.error(`Attestation error for ${correlationId}:`, err));
   }
@@ -301,6 +299,13 @@ app.post('/webhook', (req, res) => {
     return;
   }
 
+  // Deduplicate: skip if already processing/processed
+  if (attestations.has(correlationId)) {
+    console.log(`Duplicate webhook for ${correlationId}, ignoring`);
+    res.status(200).json({ received: true, duplicate: true });
+    return;
+  }
+
   // Look up registration
   const registration = registrations.get(correlationId);
   if (!registration) {
@@ -319,9 +324,11 @@ app.post('/webhook', (req, res) => {
     return;
   }
 
-  // Process attestation asynchronously
-  processAttestation(correlationId, registration, payload)
-    .catch((err) => console.error(`Attestation error for ${correlationId}:`, err));
+  // Process attestation asynchronously; delete registration to prevent duplicates
+  registrations.delete(correlationId);
+  processAttestation(correlationId, registration, payload).catch((err) =>
+    console.error(`Attestation error for ${correlationId}:`, err),
+  );
   res.status(200).json({ received: true });
 });
 

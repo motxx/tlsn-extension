@@ -72,22 +72,22 @@ The server starts on port 3001 by default.
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `PRIVATE_KEY` | Yes | — | Sepolia wallet private key for signing attestation transactions |
-| `EAS_SCHEMA_UID` | Yes | — | Schema UID from step 2 above |
-| `PORT` | No | `3001` | HTTP server port |
-| `SEPOLIA_RPC` | No | `https://ethereum-sepolia-rpc.publicnode.com` | Sepolia RPC endpoint |
-| `VERIFIER_URL` | No | `https://demo.tlsnotary.org` | Verifier URL stored in attestations |
+| Variable         | Required | Default                                       | Description                                                     |
+| ---------------- | -------- | --------------------------------------------- | --------------------------------------------------------------- |
+| `PRIVATE_KEY`    | Yes      | —                                             | Sepolia wallet private key for signing attestation transactions |
+| `EAS_SCHEMA_UID` | Yes      | —                                             | Schema UID from step 2 above                                    |
+| `PORT`           | No       | `3001`                                        | HTTP server port                                                |
+| `SEPOLIA_RPC`    | No       | `https://ethereum-sepolia-rpc.publicnode.com` | Sepolia RPC endpoint                                            |
+| `VERIFIER_URL`   | No       | `https://demo.tlsnotary.org`                  | Verifier URL stored in attestations                             |
 
 ## API Endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/health` | Health check — returns `"ok"` |
-| `POST` | `/register` | Register a correlation ID with an ETH address and wallet signature |
-| `POST` | `/webhook` | Receives verifier webhook payload, creates EAS attestation |
-| `GET` | `/attestation/:id` | Poll attestation status by correlation ID |
+| Method | Path               | Description                                                        |
+| ------ | ------------------ | ------------------------------------------------------------------ |
+| `GET`  | `/health`          | Health check — returns `"ok"`                                      |
+| `POST` | `/register`        | Register a correlation ID with an ETH address and wallet signature |
+| `POST` | `/webhook`         | Receives verifier webhook payload, creates EAS attestation         |
+| `GET`  | `/attestation/:id` | Poll attestation status by correlation ID                          |
 
 ### POST /register
 
@@ -144,12 +144,12 @@ The nginx proxy routes `/api/*` to this service. The verifier is configured (via
 
 Each attestation contains:
 
-| Field | Type | Description |
-|---|---|---|
-| `artistName` | `string` | The proven top artist from Spotify |
-| `serverName` | `string` | TLS server hostname (e.g. `api.spotify.com`) |
-| `verifierUrl` | `string` | Verifier that performed the verification |
+| Field            | Type      | Description                                                                |
+| ---------------- | --------- | -------------------------------------------------------------------------- |
+| `artistName`     | `string`  | The proven top artist from Spotify                                         |
+| `serverName`     | `string`  | TLS server hostname (e.g. `api.spotify.com`)                               |
+| `verifierUrl`    | `string`  | Verifier that performed the verification                                   |
 | `transcriptHash` | `bytes32` | `keccak256(sent_transcript \|\| recv_transcript)` — links to the TLS proof |
-| `timestamp` | `uint64` | Unix timestamp of attestation creation |
+| `timestamp`      | `uint64`  | Unix timestamp of attestation creation                                     |
 
 The attestation **recipient** is the user's ETH address (verified via wallet signature). The **attester** is the relayer wallet.

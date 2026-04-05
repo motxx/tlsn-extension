@@ -353,18 +353,28 @@ export class ProveManager {
       body?: string;
     },
   ) {
-    // Convert headers to the format expected by the worker.
+    // Extract path+query from full URL (origin-form for HTTP/1.1)
+    const parsedUrl = new URL(options.url);
+    const requestUri = parsedUrl.pathname + parsedUrl.search;
+
+    // Build headers map.
+    // Auto-insert Host for origin-form URI (HTTP/1.1 §5.4).
+    // Auto-insert Connection: close so the server sends TLS close_notify
+    // immediately after the response, preventing a race where the proxy's
+    // WS Close arrives before the close_notify can be forwarded.
+    const allHeaders: Record<string, string> = { ...options.headers };
+    if (!Object.keys(allHeaders).some((k) => k.toLowerCase() === 'host')) {
+      allHeaders['Host'] = parsedUrl.host;
+    }
+    if (!Object.keys(allHeaders).some((k) => k.toLowerCase() === 'connection')) {
+      allHeaders['Connection'] = 'close';
+    }
     const headerMap: Map<string, number[]> = new Map();
-    Object.entries(options.headers || {}).forEach(([key, value]) => {
+    Object.entries(allHeaders).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
         headerMap.set(key, Buffer.from(String(value)).toJSON().data);
       }
     });
-
-    // Send request via worker - IoChannel created in worker.
-    // Extract path+query from full URL (hyper sends absolute-form if given full URL)
-    const parsedUrl = new URL(options.url);
-    const requestUri = parsedUrl.pathname + parsedUrl.search;
     await workerApi.sendRequest(proverId, proxyUrl, {
       uri: requestUri,
       method: options.method as Method,
